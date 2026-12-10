@@ -1,0 +1,30 @@
+{
+  "name": "dev-skills",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Development skills published to a skillkit registry",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "tsc --noEmit",
+    "lint:prettier": "prettier --check .",
+    "lint:md": "markdownlint-cli2 '**/*.md' '#**/node_modules/**' '#**/.git/**' '#skills/**'",
+    "lint:all": "npm run lint && npm run lint:prettier && npm run lint:md",
+    "lint:fix": "prettier --write .",
+    "push-skills": "node scripts/push-skills.js",
+    "push-skills:dry-run": "node scripts/push-skills.js --dry-run"
+  },
+  "devDependencies": {
+    "@types/js-yaml": "^4.0.9",
+    "@types/node": "^20.0.0",
+    "js-yaml": "^4.1.1",
+    "markdownlint-cli2": "^0.22.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.4.0",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

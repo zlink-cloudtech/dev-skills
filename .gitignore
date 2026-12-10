@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+*.tsbuildinfo
+
+# Test & coverage
+coverage/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Local installs produced by skillkit
+.github/skills/
+.claude/skills/
+.roo/skills/
+.hermes/skills/
+skills.local/

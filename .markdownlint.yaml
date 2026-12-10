@@ -1,0 +1,28 @@
+default: true
+
+# ── Rules disabled due to widespread pre-existing violations ─────────────────
+# Re-enable incrementally as legacy docs are cleaned up.
+MD001: false # heading-increment
+MD007: false # ul-indent
+MD009: false # no-trailing-spaces
+MD012: false # no-multiple-blanks
+MD022: false # blanks-around-headings
+MD023: false # heading-start-left
+MD024: false # no-duplicate-heading
+MD025: false # single-title/single-h1
+MD029: false # ol-prefix
+MD030: false # list-marker-space
+MD031: false # blanks-around-fences
+MD032: false # blanks-around-lists
+MD034: false # no-bare-urls
+MD036: false # no-emphasis-as-heading
+MD040: false # fenced-code-language
+MD046: false # code-block-style
+MD047: false # single-trailing-newline
+MD058: false # blanks-around-tables
+MD060: false # table-column-style
+
+# ── Rules disabled by design ─────────────────────────────────────────────────
+MD013: false # line-length — too restrictive for technical docs
+MD033: false # inline-html — needed for badges and shields
+MD041: false # first-line-heading — not always the first line
