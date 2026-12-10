@@ -210,15 +210,38 @@ function findSkills() {
   return skills;
 }
 
+/**
+ * Resolve the skillkit entry point.
+ *
+ * A repository that vendors the monorepo (agent-skills layout) publishes through its own
+ * freshly built CLI; a standalone skills repository publishes through the installed
+ * `skillkit` binary instead.
+ *
+ * @returns {{ command: string, args: string[] }}
+ */
+function resolveCliCommand() {
+  const vendoredCli = path.resolve(rootDir, "cli/dist/index.js");
+  if (fs.existsSync(vendoredCli)) {
+    return { command: process.execPath, args: [vendoredCli] };
+  }
+
+  const localBin = path.resolve(rootDir, "node_modules/.bin/skillkit");
+  if (fs.existsSync(localBin)) {
+    return { command: localBin, args: [] };
+  }
+
+  return { command: "skillkit", args: [] };
+}
+
 async function publishSkill(skillPath) {
   return new Promise((resolve) => {
-    const cliPath = path.resolve(rootDir, "cli/dist/index.js");
+    const cli = resolveCliCommand();
     const env = {
       ...process.env,
       SKILLKIT_REGISTRY: registry,
       SKILLKIT_TOKEN: token,
     };
-    const cli = spawn("node", [cliPath, "publish", skillPath], {
+    const child = spawn(cli.command, [...cli.args, "publish", skillPath], {
       cwd: rootDir,
       stdio: "pipe",
       env,
@@ -227,15 +250,24 @@ async function publishSkill(skillPath) {
     let stdout = "";
     let stderr = "";
 
-    cli.stdout?.on("data", (data) => {
+    child.stdout?.on("data", (data) => {
       stdout += data.toString();
     });
 
-    cli.stderr?.on("data", (data) => {
+    child.stderr?.on("data", (data) => {
       stderr += data.toString();
     });
 
-    cli.on("close", (code) => {
+    child.on("error", (error) => {
+      resolve({
+        success: false,
+        message:
+          `Cannot run "${cli.command}". Install it with: npm install -g @zlink-cloudtech/skillkit` +
+          ` (${error.message})`,
+      });
+    });
+
+    child.on("close", (code) => {
       if (code === 0) {
         resolve({ success: true, message: stdout.trim() });
       } else {
@@ -366,9 +398,11 @@ async function main() {
   );
   console.log("");
 
-  // Check if CLI is built
+  // A repository that vendors the CLI is built here; a standalone skills repository
+  // publishes through the installed `skillkit` and skips the build.
   const cliDistDir = path.resolve(rootDir, "cli/dist");
-  if (!fs.existsSync(cliDistDir)) {
+  const cliManifest = path.resolve(rootDir, "cli/package.json");
+  if (fs.existsSync(cliManifest) && !fs.existsSync(cliDistDir)) {
     log("Building CLI...", colors.blue);
     try {
       execSync("pnpm --filter=@zlink-cloudtech/skillkit build", {

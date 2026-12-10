@@ -9,12 +9,7 @@
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
-  "include": [
-    "lib/**/*.ts",
-    "tests/**/*.ts"
-  ]
+  "include": ["lib/**/*.ts", "tests/**/*.ts"]
 }

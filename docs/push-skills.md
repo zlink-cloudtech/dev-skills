@@ -9,7 +9,7 @@ Automated script for discovering and publishing every skill under `skills/` to t
 1. **Auto-discovers** skills in `skills/<author>/<skill-name>/` by reading their `SKILL.md`
 2. **Parses** the YAML frontmatter (with `js-yaml`) and normalizes the manifest
 3. **Skips** directories without a usable manifest — invalid YAML or missing required fields — with a yellow warning instead of crashing
-4. **Builds** the CLI if `cli/dist/` is missing
+4. **Resolves** the `skillkit` CLI: a vendored `cli/dist/index.js`, then `node_modules/.bin/skillkit`, then `skillkit` on `PATH`
 5. **Publishes** each skill with the `publish` subcommand (sequentially or in parallel)
 6. **Reports** per-skill results and a final summary
 
@@ -20,7 +20,8 @@ Automated script for discovering and publishing every skill under `skills/` to t
 ### Prerequisites
 
 - Node.js ≥20.0.0
-- pnpm ≥9.0.0 (run `pnpm install` once; the script imports the root `js-yaml` devDependency)
+- npm (run `npm install` once; the script imports the root `js-yaml` devDependency)
+- The `skillkit` CLI (`npm install -g @zlink-cloudtech/skillkit`), unless this repository vendors `cli/dist/`
 - A registry token (see [Configuration](#configuration))
 
 ### Basic Usage
@@ -34,10 +35,6 @@ npm run push-skills
 
 # Publish with 4 concurrent processes
 npm run push-skills -- --parallel=4
-
-# Shell wrapper (same arguments)
-./scripts/push-skills.sh --dry-run
-./scripts/push-skills.sh --parallel=4
 ```
 
 ## Skill Manifest
@@ -184,7 +181,7 @@ Values are resolved in this order (first match wins):
 
 ```bash
 # Option 1: CLI (writes ~/.skillkitrc.json, mode 600)
-node cli/dist/index.js config set-token <your-token>
+skillkit config set-token <your-token>
 
 # Option 2: environment variable (current session)
 export SKILLKIT_TOKEN=<your-token>
@@ -225,19 +222,24 @@ Validate name + version + author, warn and skip on failure
 Report discovered skills
 ```
 
-### Build Phase
+### CLI Resolution
 
 ```text
-Check for cli/dist/
-  ↓
-If missing, run: pnpm --filter=@zlink-cloudtech/skillkit build
+cli/dist/index.js present (vendored monorepo)?
+  ↓ yes → node cli/dist/index.js
+  ↓ no  → node_modules/.bin/skillkit present?
+  ↓         ↓ yes → run that binary
+  ↓         ↓ no  → skillkit on PATH (install with npm i -g @zlink-cloudtech/skillkit)
 ```
+
+If the repository vendors the CLI (`cli/package.json` present) and `cli/dist/` is missing, the
+script builds it first with `pnpm --filter=@zlink-cloudtech/skillkit build`.
 
 ### Publish Phase
 
 ```text
 For each skill:
-  Run: node cli/dist/index.js publish <skill-path>
+  Run: <resolved skillkit> publish <skill-path>
   with SKILLKIT_REGISTRY / SKILLKIT_TOKEN in the environment
   Track success/failure
 ```
@@ -328,7 +330,7 @@ missing field.
 ### "no token configured" / publish auth error
 
 ```bash
-node cli/dist/index.js config set-token <your-token>
+skillkit config set-token <your-token>
 # or
 export SKILLKIT_TOKEN=<your-token>
 ```
@@ -345,7 +347,6 @@ cat ~/.skillkitrc.json
 | File | Purpose |
 |------|---------|
 | `scripts/push-skills.js` | Main script (Node.js ESM, reads `SKILL.md` with `js-yaml`) |
-| `scripts/push-skills.sh` | Shell wrapper (`exec node scripts/push-skills.js "$@"`) |
 | `scripts/README.md` | Quick reference guide |
 | `scripts/PUSH_SKILLS.md` | Legacy long-form notes |
 
@@ -353,16 +354,16 @@ cat ~/.skillkitrc.json
 
 ```bash
 # Publish a single skill
-node cli/dist/index.js publish skills/author/skill-name
+skillkit publish skills/author/skill-name
 
 # List published skills
-node cli/dist/index.js list
+skillkit list
 
 # Show skill versions and metadata
-node cli/dist/index.js show author/skill-name
+skillkit show author/skill-name
 
 # Configure registry settings
-node cli/dist/index.js config set-token <token>
+skillkit config set-token <token>
 ```
 
 ## See Also

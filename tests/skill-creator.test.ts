@@ -196,7 +196,7 @@ describe("skill-creator: frontmatter", () => {
     });
 
     await expect(readSkillManifest(tempDir)).rejects.toThrow(
-      'SKILL.md organization "" must match ^[a-z0-9_-]+$'
+      'SKILL.md organization "" must match ^[a-z0-9_-]+$',
     );
   });
 
@@ -211,7 +211,7 @@ describe("skill-creator: frontmatter", () => {
     });
 
     await expect(readSkillManifest(tempDir)).rejects.toThrow(
-      "SKILL.md frontmatter is missing required field: name"
+      "SKILL.md frontmatter is missing required field: name",
     );
   });
 
@@ -226,7 +226,6 @@ describe("skill-creator: frontmatter", () => {
       tags: ["workflow", 1],
       files: ["references/workflows.md", false],
     });
-
   });
 
   it("rejects non-string required text fields", async () => {
@@ -238,7 +237,6 @@ describe("skill-creator: frontmatter", () => {
       author: false,
       license: frontmatter.license,
     });
-
   });
 
   it("rejects malformed metadata tags even when hermes fallback exists", async () => {
@@ -256,7 +254,6 @@ describe("skill-creator: frontmatter", () => {
         },
       },
     });
-
   });
 
   it("rejects blank tags and files entries", async () => {
@@ -270,7 +267,6 @@ describe("skill-creator: frontmatter", () => {
       tags: ["workflow", "   "],
       files: ["references/workflows.md", ""],
     });
-
   });
 
   it("rejects malformed organization values explicitly", async () => {
@@ -282,7 +278,6 @@ describe("skill-creator: frontmatter", () => {
       author: metadata.author,
       license: frontmatter.license,
     });
-
   });
 
   it("rejects malformed files arrays explicitly", async () => {
@@ -295,7 +290,6 @@ describe("skill-creator: frontmatter", () => {
       license: frontmatter.license,
       files: ["references/workflows.md", false],
     });
-
   });
 
   it("rejects malformed author values explicitly", async () => {
@@ -307,7 +301,6 @@ describe("skill-creator: frontmatter", () => {
       author: false,
       license: frontmatter.license,
     });
-
   });
 
   it("rejects malformed draft values explicitly", async () => {
@@ -320,23 +313,21 @@ describe("skill-creator: frontmatter", () => {
       license: frontmatter.license,
       draft: "yes",
     });
-
   });
 
-  it("backend parser accepts CRLF frontmatter delimiters", async () => {
-  });
+  it("backend parser accepts CRLF frontmatter delimiters", async () => {});
 
   it("round-trips body and metadata objects without corruption", () => {
     const content = [
       "---",
-      'name: skill-creator',
-      'description: test skill',
-      'license: MIT',
-      'metadata:',
-      '  organization: anthropics',
-      '  author: zlink-cloudtech',
+      "name: skill-creator",
+      "description: test skill",
+      "license: MIT",
+      "metadata:",
+      "  organization: anthropics",
+      "  author: zlink-cloudtech",
       '  version: "1.0.0"',
-      '  hermes:',
+      "  hermes:",
       '    tags: ["workflow"]',
       "---",
       "# Body",
@@ -352,8 +343,6 @@ describe("skill-creator: frontmatter", () => {
     expect(reparsed.frontmatter.metadata).toEqual(parsed.frontmatter.metadata);
   });
 
-
-
   it("rejects near-miss semver values", async () => {
     const tempDir = makeTempSkillDir({
       name: "skill-creator",
@@ -363,7 +352,6 @@ describe("skill-creator: frontmatter", () => {
       author: metadata.author,
       license: frontmatter.license,
     });
-
   });
 
   it("has 'description' field", () => {
@@ -442,8 +430,12 @@ describe("skill-creator: body", () => {
   });
 
   it("requires collecting metadata before creating or updating a skill", () => {
-    expect(body).toContain("If required metadata is missing or ambiguous, stop and collect it before creating, rewriting, or packaging the skill.");
-    expect(body).toContain("This gate applies to both new skills and updates to existing, non-compliant skills.");
+    expect(body).toContain(
+      "If required metadata is missing or ambiguous, stop and collect it before creating, rewriting, or packaging the skill.",
+    );
+    expect(body).toContain(
+      "This gate applies to both new skills and updates to existing, non-compliant skills.",
+    );
   });
 
   it("documents the minimum required metadata and skill intent fields", () => {
@@ -453,7 +445,9 @@ describe("skill-creator: body", () => {
     expect(body).toContain("- `metadata.author` - author or maintainer attribution");
     expect(body).toContain("- `metadata.version` - semver for the skill release");
     expect(body).toContain("- `license` (top level) - license string required by the manifest");
-    expect(body).toContain("- `skill goal / scenario` - what problem the skill solves and when it should trigger");
+    expect(body).toContain(
+      "- `skill goal / scenario` - what problem the skill solves and when it should trigger",
+    );
   });
 
   it("references the metadata validation helper script", () => {
