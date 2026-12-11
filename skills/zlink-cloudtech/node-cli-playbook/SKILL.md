@@ -5,7 +5,7 @@ license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
   author: zlink-cloudtech
-  version: "0.19.2"
+  version: "0.19.3"
   homepage: https://github.com/zlink-cloudtech/agent-skills
   tags:
     - cli
@@ -15,6 +15,7 @@ metadata:
     - commander
     - blueprint
     - monorepo
+  draft: true
 ---
 
 # Node CLI Playbook
