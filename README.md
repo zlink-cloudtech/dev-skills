@@ -17,7 +17,6 @@ bundled resources on demand.
 | `china-mirror-config` | `zlink-cloudtech/china-mirror-config` | 0.3.2 | Helps configure software mirrors in China network environments. Based on Tsinghua TUNA help pages, it guides navigation, decision-making, configuration preview, and execution for various software sources, package managers, or system mirrors. |
 | `node-cli-playbook` | `zlink-cloudtech/node-cli-playbook` | 0.19.2 | Playbook for building production-grade Node.js CLI tools with TypeScript (ESM + Commander.js + Vitest). Use when (1) scaffolding a new CLI project from scratch, (2) adding interactive prompts, error handling, or config persistence to an existing CLI, (3) setting up monorepo structure with CI/CD and version management, (4) implementing shell completion, auto-updates, or a private registry backend, or (5) running a guided init to scaffold a verified, zero-failure project skeleton from a natural-language description. Provides progressive 4-tier adoption — start with Tier 1 foundations and add tiers as the project grows. NOT for: Python/Go/Rust CLI tools, Deno or Bun runtimes, or non-Commander CLI frameworks (yargs, oclif, meow). |
 | `readme-creator` | `zlink-cloudtech/readme-creator` | 1.1.2 | Create comprehensive, professional README.md files for software projects. Use when users want to (1) create a new README from scratch, (2) improve or rewrite an existing README, (3) add specific sections like badges, installation, or usage examples, or (4) follow best practices for GitHub project documentation. |
-| `skillkit-guide` | `zlink-cloudtech/skillkit-guide` | 1.8.0 | Guide for AI agents to fluently use the skillkit CLI tool. Use when users want to (1) install or configure skillkit, (2) discover, download, or manage skills from the registry, (3) create and publish a new skill, (4) batch-install skills via .skillkit.yaml sync, or (5) understand the skill manifest format and project structure. This skill covers the complete skillkit workflow end-to-end. |
 
 ## Install
 
@@ -28,6 +27,11 @@ skillkit download zlink-cloudtech/node-cli-playbook --agent claude
 # interactive picker over the whole catalog
 skillkit download
 ```
+
+## Related repositories
+
+- [agent-skills](https://github.com/zlink-cloudtech/agent-skills) — the `skillkit` CLI and the registry.
+  Its own CLI guide lives there as `skills/skillkit-guide/` so it changes in the same commit as the CLI.
 
 ## Authoring
 

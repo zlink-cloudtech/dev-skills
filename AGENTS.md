@@ -77,11 +77,13 @@ commit:
 ## Sync Rules
 
 These skills describe software in other repositories, so they must be updated in the same change
-that alters that software — a cross-repository rule:
+that alters that software — a cross-repository rule.
+
+> The CLI guide (`skillkit-guide`) is **not** here: it lives in `agent-skills` at
+> `skills/skillkit-guide/` so it can change in the same commit as the CLI it documents.
 
 | Skill | Must be updated when |
 | --- | --- |
-| `skills/zlink-cloudtech/skillkit-guide/` | A `skillkit` command, subcommand option, config field or environment variable is added, removed or renamed in `agent-skills`. Touch `SKILL.md`, `references/cli-commands.md` and `references/configuration.md` as applicable. |
 | `skills/anthropics/skill-creator/` | This repository's own authoring conventions change: frontmatter schema, version bump policy, testing expectations, bundled-resource layout. Update `SKILL.md` and the `scripts/*.py` gates, then mirror the change in `lib/skill-gate.ts` — `tests/skill-creator.test.ts` fails on any verdict mismatch. |
 
 ## Commands
