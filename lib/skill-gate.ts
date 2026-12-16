@@ -2,7 +2,7 @@
  * Deterministic skill-authoring gates, in TypeScript.
  *
  * Mirrors the rules enforced by the bundled helpers in
- * `skills/anthropics/skill-creator/scripts/`:
+ * `skills/zlink-cloudtech/skill-creator/scripts/`:
  *
  * - `validateSkill*`  — equivalent of `quick_validate.py`: the strict gate applied
  *   when authoring or packaging a skill. It only accepts the canonical layout
@@ -70,6 +70,7 @@ const SUGGESTIONS: Record<string, string> = {
 
 const NAME_RE = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/;
 const ORG_RE = /^[a-z0-9_-]+$/;
+const AUTHOR_RE = /^[A-Za-z0-9][A-Za-z0-9 ._-]*(?:\([A-Za-z0-9_-]+\))?$/;
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 
@@ -361,8 +362,10 @@ function validateMetadataFields({ topLevel, metadata }: MetadataFields): {
   }
 
   const author = text(metadata.author);
-  if (author && !ORG_RE.test(author)) {
-    issues.push("invalid `metadata.author`: expected slug-style maintainer identifier");
+  if (author && !AUTHOR_RE.test(author)) {
+    issues.push(
+      "invalid `metadata.author`: expected a maintainer name, e.g. `maintainer` or `Name(Github)`",
+    );
     suggestions.push(SUGGESTIONS.author);
   }
 

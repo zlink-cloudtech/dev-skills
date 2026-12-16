@@ -3,10 +3,10 @@ name: skill-creator
 description: Creates and improves AI agent skills with specialized knowledge, workflows, or tool integrations. Use when (1) creating a new skill from scratch, (2) updating or iterating on an existing skill, (3) writing SKILL.md frontmatter and description for discoverability, (4) deciding how to structure scripts, references, and assets for context efficiency, (5) testing or bulletproofing a discipline-enforcing skill against rationalization, or (6) packaging a skill for distribution.
 license: Complete terms in LICENSE.txt
 metadata:
-  organization: anthropics
-  author: zlink-cloudtech
-  version: "2.4.1"
-  homepage: https://github.com/anthropics/skills
+  organization: zlink-cloudtech
+  author: Homqyy(Github)
+  version: "2.5.1"
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - skill
     - development
@@ -217,7 +217,7 @@ Minimum required information to collect:
 - `description` (top level) - trigger conditions only
 - `license` (top level) - license string required by the manifest
 - `metadata.organization` - owning namespace or organization
-- `metadata.author` - author or maintainer attribution
+- `metadata.author` - author or maintainer attribution; a plain handle (`homqyy`) or a display name with the platform in parentheses (`Homqyy(Github)`)
 - `metadata.version` - semver for the skill release
 - `metadata.homepage` - canonical absolute http(s) URL for the skill or its project
 - `skill goal / scenario` - what problem the skill solves and when it should trigger

@@ -47,6 +47,7 @@ TOP_LEVEL_ONLY = ("name", "description", "license")
 
 NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 ORG_RE = re.compile(r"^[a-z0-9_-]+$")
+AUTHOR_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]*(?:\([A-Za-z0-9_-]+\))?$")
 SEMVER_RE = re.compile(r"^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 
@@ -162,8 +163,10 @@ def validate_fields(
         suggestions.append(SUGGESTIONS["organization"])
 
     author = metadata.get("author", "").strip()
-    if author and not ORG_RE.match(author):
-        issues.append("invalid `metadata.author`: expected slug-style maintainer identifier")
+    if author and not AUTHOR_RE.match(author):
+        issues.append(
+            "invalid `metadata.author`: expected a maintainer name, e.g. `maintainer` or `Name(Github)`"
+        )
         suggestions.append(SUGGESTIONS["author"])
 
     homepage = metadata.get("homepage", "").strip()
