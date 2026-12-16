@@ -151,13 +151,16 @@ Pushing with concurrency=1...
 | Option | Description |
 |--------|-------------|
 | `--dry-run` | Discover and report only; no publish calls are made |
-| `--parallel=N` | Publish concurrently when `N > 1`; default `1` (sequential) |
+| `--parallel=N` | Run at most `N` publishes at a time; default `1` (sequential). An invalid value warns and falls back to `1` |
 | `--registry=URL` | Override the registry URL |
 | `--token=TOKEN` | Override the registry token |
+
+Every option also accepts a space-separated value (`--parallel 2`, `--registry https://...`).
 
 ```bash
 npm run push-skills -- --dry-run --parallel=2
 npm run push-skills -- --registry=https://your-registry.com --token=ghp_...
+npm run push-skills -- --parallel 4
 ```
 
 ## Configuration
@@ -238,7 +241,7 @@ script builds it first with `pnpm --filter=@zlink-cloudtech/skillkit build`.
 ### Publish Phase
 
 ```text
-For each skill:
+For each skill (at most --parallel at a time):
   Run: <resolved skillkit> publish <skill-path>
   with SKILLKIT_REGISTRY / SKILLKIT_TOKEN in the environment
   Track success/failure
