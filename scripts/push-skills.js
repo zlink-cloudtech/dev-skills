@@ -8,7 +8,10 @@
  * Directories without a valid SKILL.md are skipped with a warning.
  *
  * Usage:
- *   node scripts/push-skills.js [--dry-run] [--parallel N] [--registry URL] [--token TOKEN]
+ *   node scripts/push-skills.js [--dry-run] [--parallel=N] [--registry=URL] [--token=TOKEN]
+ *
+ * Options also accept a space-separated value (`--parallel 4`). `--parallel` caps the number of
+ * concurrent `skillkit publish` processes; an invalid value falls back to 1 (sequential).
  *
  * Environment variables:
  *   SKILLKIT_REGISTRY - Override registry URL
@@ -35,10 +38,41 @@ const REQUIRED_FIELDS = ["name", "version", "author"];
 // Parse command line arguments
 const args = process.argv.slice(2);
 const isDryRun = args.includes("--dry-run");
-const parallelMatch = args.find((arg) => arg.startsWith("--parallel="));
-const maxParallel = parallelMatch ? parseInt(parallelMatch.split("=")[1], 10) : 1;
-const registryMatch = args.find((arg) => arg.startsWith("--registry="));
-const tokenMatch = args.find((arg) => arg.startsWith("--token="));
+
+/**
+ * Read an option in either supported form: `--name=value` or `--name value`.
+ *
+ * @param {string} name Option name without the leading dashes
+ * @returns {string | undefined} Raw value, or undefined when the option is absent
+ */
+function readOption(name) {
+  const inline = args.find((arg) => arg.startsWith(`--${name}=`));
+  if (inline) {
+    return inline.slice(name.length + 3);
+  }
+
+  const index = args.indexOf(`--${name}`);
+  if (index !== -1 && index + 1 < args.length) {
+    return args[index + 1];
+  }
+
+  return undefined;
+}
+
+/**
+ * Parse a `--parallel` value.
+ *
+ * @param {string | undefined} raw Raw option value
+ * @returns {number | null} Positive integer concurrency, or null when the value is invalid
+ */
+function parseConcurrency(raw) {
+  if (raw === undefined) {
+    return 1;
+  }
+
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
 
 // Read ~/.skillkitrc.json for defaults
 let fileConfig = {};
@@ -51,13 +85,13 @@ try {
 }
 
 // Determine final registry and token (with priority: CLI args > env vars > config file > defaults)
-const registry = registryMatch
-  ? registryMatch.split("=")[1]
-  : process.env.SKILLKIT_REGISTRY || fileConfig.registry || "https://registry.skills.zlink.dev";
+const registry =
+  readOption("registry") ||
+  process.env.SKILLKIT_REGISTRY ||
+  fileConfig.registry ||
+  "https://registry.skills.zlink.dev";
 
-const token = tokenMatch
-  ? tokenMatch.split("=")[1]
-  : process.env.SKILLKIT_TOKEN || fileConfig.token || "";
+const token = readOption("token") || process.env.SKILLKIT_TOKEN || fileConfig.token || "";
 
 const colors = {
   reset: "\x1b[0m",
@@ -234,51 +268,120 @@ function resolveCliCommand() {
 }
 
 async function publishSkill(skillPath) {
-  return new Promise((resolve) => {
-    const cli = resolveCliCommand();
-    const env = {
-      ...process.env,
-      SKILLKIT_REGISTRY: registry,
-      SKILLKIT_TOKEN: token,
-    };
-    const child = spawn(cli.command, [...cli.args, "publish", skillPath], {
-      cwd: rootDir,
-      stdio: "pipe",
-      env,
-    });
+  const cli = resolveCliCommand();
+  const env = {
+    ...process.env,
+    SKILLKIT_REGISTRY: registry,
+    SKILLKIT_TOKEN: token,
+  };
 
+  return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
+    let settled = false;
+
+    // A failed spawn emits "error" and then "close"; settle on whichever arrives first.
+    const settle = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+
+    const spawnFailure = (reason) => ({
+      success: false,
+      message:
+        `Cannot run "${cli.command}". Install it with: npm install -g @zlink-cloudtech/skillkit` +
+        ` (${reason})`,
+    });
+
+    let child;
+    try {
+      child = spawn(cli.command, [...cli.args, "publish", skillPath], {
+        cwd: rootDir,
+        // stdin stays closed so the CLI can never block waiting for input.
+        stdio: ["ignore", "pipe", "pipe"],
+        env,
+      });
+    } catch (error) {
+      settle(spawnFailure(error instanceof Error ? error.message : String(error)));
+      return;
+    }
+
+    child.stdout?.setEncoding("utf8");
+    child.stderr?.setEncoding("utf8");
 
     child.stdout?.on("data", (data) => {
-      stdout += data.toString();
+      stdout += data;
     });
 
     child.stderr?.on("data", (data) => {
-      stderr += data.toString();
+      stderr += data;
     });
 
     child.on("error", (error) => {
-      resolve({
-        success: false,
-        message:
-          `Cannot run "${cli.command}". Install it with: npm install -g @zlink-cloudtech/skillkit` +
-          ` (${error.message})`,
-      });
+      settle(spawnFailure(error.message));
     });
 
-    child.on("close", (code) => {
+    child.on("close", (code, signal) => {
       if (code === 0) {
-        resolve({ success: true, message: stdout.trim() });
-      } else {
-        resolve({ success: false, message: stderr.trim() || stdout.trim() });
+        settle({ success: true, message: stdout.trim() });
+        return;
       }
-    });
 
-    cli.on("error", (err) => {
-      resolve({ success: false, message: err.message });
+      const detail =
+        stderr.trim() ||
+        stdout.trim() ||
+        (signal ? `terminated by signal ${signal}` : `exited with code ${code}`);
+      settle({ success: false, message: detail });
     });
   });
+}
+
+/**
+ * Print the closing summary shared by both publishing modes.
+ *
+ * @param {number} total Number of discovered skills
+ * @param {number} successCount Skills published successfully
+ * @param {number} failureCount Skills that failed
+ * @param {{ skill: string, error: string }[]} errors Collected failure details
+ */
+function printSummary(total, successCount, failureCount, errors) {
+  console.log("");
+  if (isDryRun) {
+    log(`[DRY RUN] Would push ${total} skill(s)`, colors.blue);
+    return;
+  }
+
+  log(`Summary: ${successCount} pushed, ${failureCount} failed`, colors.blue);
+  if (errors.length > 0) {
+    log("Errors:", colors.red);
+    for (const err of errors) {
+      log(`  - ${err.skill}: ${err.error}`, colors.red);
+    }
+  }
+}
+
+/**
+ * Run `worker` over `items` with at most `concurrency` calls in flight.
+ *
+ * @template T
+ * @param {T[]} items Items to process
+ * @param {number} concurrency Maximum number of concurrent workers
+ * @param {(item: T) => Promise<void>} worker Per-item task
+ */
+async function runWithConcurrency(items, concurrency, worker) {
+  let next = 0;
+
+  const run = async () => {
+    while (next < items.length) {
+      const item = items[next];
+      next += 1;
+      await worker(item);
+    }
+  };
+
+  const workerCount = Math.min(concurrency, items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => run()));
 }
 
 async function pushSkillsSequential(skills) {
@@ -316,19 +419,7 @@ async function pushSkillsSequential(skills) {
     }
   }
 
-  // Print summary
-  console.log("");
-  if (isDryRun) {
-    log(`[DRY RUN] Would push ${skills.length} skill(s)`, colors.blue);
-  } else {
-    log(`Summary: ${successCount} pushed, ${failureCount} failed`, colors.blue);
-    if (errors.length > 0) {
-      log("Errors:", colors.red);
-      for (const err of errors) {
-        log(`  - ${err.skill}: ${err.error}`, colors.red);
-      }
-    }
-  }
+  printSummary(skills.length, successCount, failureCount, errors);
 }
 
 async function pushSkillsParallel(skills, concurrency) {
@@ -336,53 +427,36 @@ async function pushSkillsParallel(skills, concurrency) {
   let failureCount = 0;
   const errors = [];
 
-  // Never contact the registry in dry-run mode
-  const results = isDryRun
-    ? []
-    : await Promise.allSettled(skills.map((skill) => publishSkill(skill.path)));
-
-  for (let i = 0; i < skills.length; i++) {
-    const skill = skills[i];
+  await runWithConcurrency(skills, concurrency, async (skill) => {
     const skillRef = `${skill.ref}@${skill.manifest.version}`;
 
     if (isDryRun) {
       log(`✓ ${skillRef} (dry-run)`, colors.dim);
       successCount++;
-      continue;
+      return;
     }
 
-    const result = results[i];
-
-    if (result.status === "fulfilled") {
-      const publishResult = result.value;
-      if (publishResult.success) {
+    try {
+      const result = await publishSkill(skill.path);
+      if (result.success) {
         log(`✓ ${skillRef}`, colors.green);
         successCount++;
       } else {
         log(`✗ ${skillRef}`, colors.red);
+        log(`  ${result.message}`, colors.red);
         failureCount++;
-        errors.push({ skill: skillRef, error: publishResult.message });
+        errors.push({ skill: skillRef, error: result.message });
       }
-    } else {
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
       log(`✗ ${skillRef}`, colors.red);
+      log(`  ${message}`, colors.red);
       failureCount++;
-      errors.push({ skill: skillRef, error: result.reason });
+      errors.push({ skill: skillRef, error: message });
     }
-  }
+  });
 
-  // Print summary
-  console.log("");
-  if (isDryRun) {
-    log(`[DRY RUN] Would push ${skills.length} skill(s)`, colors.blue);
-  } else {
-    log(`Summary: ${successCount} pushed, ${failureCount} failed`, colors.blue);
-    if (errors.length > 0) {
-      log("Errors:", colors.red);
-      for (const err of errors) {
-        log(`  - ${err.skill}: ${err.error}`, colors.red);
-      }
-    }
-  }
+  printSummary(skills.length, successCount, failureCount, errors);
 }
 
 async function main() {
@@ -436,6 +510,13 @@ async function main() {
   }
 
   // Push skills
+  const rawParallel = readOption("parallel");
+  const requestedParallel = parseConcurrency(rawParallel);
+  if (rawParallel !== undefined && requestedParallel === null) {
+    log(`Invalid --parallel value "${rawParallel}", falling back to concurrency=1`, colors.yellow);
+  }
+  const maxParallel = requestedParallel ?? 1;
+
   log(`Pushing with concurrency=${maxParallel}...`, colors.blue);
   if (maxParallel === 1) {
     await pushSkillsSequential(skills);
