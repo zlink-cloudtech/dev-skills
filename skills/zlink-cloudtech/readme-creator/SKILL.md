@@ -4,8 +4,8 @@ description: Create comprehensive, professional README.md files for software pro
 license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
-  author: zlink-cloudtech
-  version: "1.1.2"
+  author: homqyy
+  version: "1.1.3"
   homepage: https://github.com/zlink-cloudtech/agent-skills
   tags:
     - readme

@@ -4,8 +4,8 @@ description: Helps configure software mirrors in China network environments. Bas
 license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
-  author: zlink-cloudtech
-  version: "0.3.2"
+  author: homqyy
+  version: "0.3.3"
   homepage: https://github.com/zlink-cloudtech/agent-skills
   tags:
     - mirror
