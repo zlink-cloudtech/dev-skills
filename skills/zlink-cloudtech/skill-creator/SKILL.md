@@ -5,8 +5,8 @@ license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
   author: Homqyy(Github)
-  version: "2.5.0"
-  homepage: https://github.com/anthropics/skills
+  version: "2.5.1"
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - skill
     - development
