@@ -97,6 +97,16 @@ npm run push-skills:dry-run     # preview publishes
 npm run push-skills             # publish every non-draft skill
 ```
 
+`push-skills` pre-flights the run (CLI, token, registry identity, already-published versions,
+drafts) and aborts before the first upload when a check fails. Drafts are skipped unless
+`--include-drafts` is passed; they are confirmed interactively, or accepted with `--yes`, and are
+published from a staged copy so the workspace `SKILL.md` is never rewritten. A version that is
+already in the registry is skipped — bump `metadata.version` to publish a change.
+
+```bash
+npm run push-skills -- --include-drafts --yes
+```
+
 The gates need no Python interpreter; when `python3` is available (CI provisions it) the
 `skill-creator` suite also runs smoke and parity checks against the shipped
 `skills/zlink-cloudtech/skill-creator/scripts/*.py` helpers.
