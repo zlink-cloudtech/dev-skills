@@ -4,8 +4,8 @@ description: "Playbook for building production-grade Node.js CLI tools with Type
 license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
-  author: zlink-cloudtech
-  version: "0.19.3"
+  author: homqyy
+  version: "0.19.4"
   homepage: https://github.com/zlink-cloudtech/agent-skills
   tags:
     - cli
