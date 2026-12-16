@@ -5,8 +5,8 @@ license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
   author: homqyy
-  version: "1.1.3"
-  homepage: https://github.com/zlink-cloudtech/agent-skills
+  version: "1.1.4"
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - readme
     - documentation
