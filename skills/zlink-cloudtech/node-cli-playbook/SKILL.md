@@ -5,8 +5,8 @@ license: Complete terms in LICENSE.txt
 metadata:
   organization: zlink-cloudtech
   author: homqyy
-  version: "0.19.4"
-  homepage: https://github.com/zlink-cloudtech/agent-skills
+  version: "0.19.5"
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - cli
     - nodejs

@@ -5,8 +5,8 @@ license: MIT
 metadata:
   organization: gitlab
   author: gitlab
-  version: "0.1.0"
-  homepage: https://docs.gitlab.com/ci/
+  version: "0.1.1"
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - gitlab
     - ci

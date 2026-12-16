@@ -52,7 +52,7 @@ metadata:
   organization: zlink-cloudtech
   author: zlink-cloudtech
   version: "1.1.2"
-  homepage: https://github.com/zlink-cloudtech/agent-skills
+  homepage: https://github.com/zlink-cloudtech/dev-skills
   tags:
     - readme
     - documentation
