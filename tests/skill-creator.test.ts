@@ -13,7 +13,7 @@ import {
 import { checkMetadata, validateSkill } from "../lib/skill-gate.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const SKILL_DIR = path.resolve(__dirname, "../skills/anthropics/skill-creator");
+const SKILL_DIR = path.resolve(__dirname, "../skills/zlink-cloudtech/skill-creator");
 const SKILL_MD_PATH = path.join(SKILL_DIR, "SKILL.md");
 const METADATA_CHECK_PATH = path.join(SKILL_DIR, "scripts/check_metadata.py");
 const QUICK_VALIDATE_PATH = path.join(SKILL_DIR, "scripts/quick_validate.py");
@@ -521,6 +521,23 @@ describe("skill-creator: bundled scripts", () => {
       license: "MIT",
       organization: "anthropics",
       author: "zlink-cloudtech",
+      version: "1.2.3",
+      homepage: "https://example.com/metadata-gate-skill",
+    });
+
+    const result = checkMetadata(tempDir);
+
+    expect(result.issues).toEqual([]);
+    expect(result.ok).toBe(true);
+  });
+
+  it("metadata gate accepts a display-name author with a platform suffix", () => {
+    const tempDir = makeTempSkillDir({
+      name: "metadata-gate-skill",
+      description: "Use when validating canonical metadata.",
+      license: "MIT",
+      organization: "zlink-cloudtech",
+      author: "Homqyy(Github)",
       version: "1.2.3",
       homepage: "https://example.com/metadata-gate-skill",
     });

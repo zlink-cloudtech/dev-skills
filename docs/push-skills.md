@@ -104,11 +104,11 @@ Configuration:
 
 Discovering skills...
 Found 2 skill(s):
-  - anthropics/mcp-builder@1.1.2
+  - zlink-cloudtech/mcp-builder@1.1.3
   - zlink-cloudtech/readme-creator@1.1.2
 
 Pushing with concurrency=1...
-→ Pushing anthropics/mcp-builder@1.1.2... ✓ Published anthropics/mcp-builder@1.1.2 (sha256: abc123...)
+→ Pushing zlink-cloudtech/mcp-builder@1.1.3... ✓ Published zlink-cloudtech/mcp-builder@1.1.3 (sha256: abc123...)
 → Pushing zlink-cloudtech/readme-creator@1.1.2... ✓ Published zlink-cloudtech/readme-creator@1.1.2 (sha256: def456...)
 
 Summary: 2 pushed, 0 failed
@@ -134,14 +134,14 @@ Configuration:
 Discovering skills...
   ⚠ Skipping gitlab/gitlab-ci-skill (SKILL.md missing required field: version, author)
 Found 6 skill(s):
-  - anthropics/mcp-builder@1.1.2
+  - zlink-cloudtech/mcp-builder@1.1.3
   - zlink-cloudtech/readme-creator@1.1.2
   ...
 
 [DRY RUN MODE] Will not actually push any skills
 
 Pushing with concurrency=1...
-→ Pushing anthropics/mcp-builder@1.1.2... (dry-run, skipped)
+→ Pushing zlink-cloudtech/mcp-builder@1.1.3... (dry-run, skipped)
 
 [DRY RUN] Would push 6 skill(s)
 ```

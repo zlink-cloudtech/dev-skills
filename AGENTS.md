@@ -84,7 +84,7 @@ that alters that software — a cross-repository rule.
 
 | Skill | Must be updated when |
 | --- | --- |
-| `skills/anthropics/skill-creator/` | This repository's own authoring conventions change: frontmatter schema, version bump policy, testing expectations, bundled-resource layout. Update `SKILL.md` and the `scripts/*.py` gates, then mirror the change in `lib/skill-gate.ts` — `tests/skill-creator.test.ts` fails on any verdict mismatch. |
+| `skills/zlink-cloudtech/skill-creator/` | This repository's own authoring conventions change: frontmatter schema, version bump policy, testing expectations, bundled-resource layout. Update `SKILL.md` and the `scripts/*.py` gates, then mirror the change in `lib/skill-gate.ts` — `tests/skill-creator.test.ts` fails on any verdict mismatch. |
 
 ## Commands
 
@@ -99,4 +99,4 @@ npm run push-skills             # publish every non-draft skill
 
 The gates need no Python interpreter; when `python3` is available (CI provisions it) the
 `skill-creator` suite also runs smoke and parity checks against the shipped
-`skills/anthropics/skill-creator/scripts/*.py` helpers.
+`skills/zlink-cloudtech/skill-creator/scripts/*.py` helpers.
