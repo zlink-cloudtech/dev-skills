@@ -22,8 +22,7 @@ dev-skills/
 │   ├── published-skills.test.ts    # every tracked skill parses as a valid manifest
 │   ├── skill-creator.test.ts       # skill-creator structure, gates and Python parity
 │   └── scenarios/                  # manual agent scenarios (not run by vitest)
-├── scripts/push-skills.js          # batch publisher for every skills/<org>/<name>/
-└── docs/push-skills.md
+└── scripts/push-skills.js          # batch publisher for every skills/<org>/<name>/
 ```
 
 ## SKILL.md Frontmatter
