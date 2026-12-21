@@ -54,6 +54,9 @@ const NAME_REGEX = /^[a-z0-9_-]+$/;
 // Registry probes must never hang the run
 const REGISTRY_TIMEOUT_MS = 10_000;
 
+// Per-skill `skillkit show` probes must never hang the run either
+const SKILLKIT_QUERY_TIMEOUT_MS = 15_000;
+
 const SKILLKIT_INSTALL_HINT = "npm install -g @zlink-cloudtech/skillkit";
 
 // Parse command line arguments
@@ -464,62 +467,80 @@ async function probeRegistry() {
 }
 
 /**
- * Split a `<organization>/<name>` ref into its URL-encoded segments.
+ * Ask the skillkit CLI which versions of a skill are already published.
  *
- * @param {string} ref Published ref
- * @returns {[string, string]} Encoded namespace and name
- */
-function splitRef(ref) {
-  const separator = ref.indexOf("/");
-  const namespace = separator === -1 ? "" : ref.slice(0, separator);
-  const name = separator === -1 ? ref : ref.slice(separator + 1);
-  return [encodeURIComponent(namespace), encodeURIComponent(name)];
-}
-
-/**
- * Look up the versions already published for a skill.
+ * `skillkit show <ref> --output-format json` is the CLI's own view of the registry: it resolves
+ * the same registry/token configuration and the same ref as `skillkit publish`, so the
+ * existence check can never disagree with the upload about where to look.
  *
  * @param {{ ref: string, manifest: { version: unknown } }} skill Discovered skill
  * @returns {Promise<{ state: "new" | "published" | "unknown", detail?: string, published?: string[] }>}
  *   Version state ("unknown" when it cannot be checked), plus the details for that case
- * @throws {PreflightError} When the registry rejects the token
+ * @throws {PreflightError} When the registry rejects the token or the CLI cannot answer
  */
 async function fetchVersionState(skill) {
-  const [namespace, name] = splitRef(skill.ref);
+  const result = await runSkillkit(["show", skill.ref, "--output-format", "json"], {
+    timeoutMs: SKILLKIT_QUERY_TIMEOUT_MS,
+  });
 
-  let url;
-  let response;
-  try {
-    ({ url, response } = await registryGet(`/skills/${namespace}/${name}`));
-  } catch (error) {
-    return { state: "unknown", detail: error.message };
+  if (result.error) {
+    return { state: "unknown", detail: result.error };
   }
 
-  if (response.status === 404) {
+  let payload = null;
+  try {
+    payload = JSON.parse(result.stdout);
+  } catch {
+    // Not JSON: an older skillkit without --output-format, or an unexpected failure.
+  }
+
+  if (payload === null) {
+    const detail =
+      result.stderr.trim() ||
+      result.stdout.trim() ||
+      `skillkit show exited with code ${result.code}`;
+
+    if (/unknown option|output-format/i.test(detail)) {
+      throw new PreflightError(
+        "The installed skillkit does not support 'show --output-format json'",
+        ["Upgrade it with: npm install -g @zlink-cloudtech/skillkit@latest (needs >= 1.11)"],
+      );
+    }
+
+    return { state: "unknown", detail };
+  }
+
+  if (payload.success === true) {
+    const versions = Array.isArray(payload.data?.registry?.versions)
+      ? payload.data.registry.versions
+      : [];
+    const published = versions
+      .map((entry) => (typeof entry === "string" ? entry : entry?.version))
+      .filter((version) => typeof version === "string");
+
+    return {
+      state: published.includes(String(skill.manifest.version)) ? "published" : "new",
+      published,
+    };
+  }
+
+  const message =
+    typeof payload.error?.message === "string" ? payload.error.message : "skillkit show failed";
+  const code = payload.error?.code;
+
+  // A 404 means nobody has published this skill yet — the normal path for a new skill.
+  if (code === "not_found" || code === "version_not_found" || /\bHTTP 404\b/.test(message)) {
     return { state: "new" };
   }
 
-  if (response.status === 401 || response.status === 403) {
+  if (/\bHTTP 40[13]\b/.test(message)) {
     throw new PreflightError(
-      `Registry rejected the configured token (HTTP ${response.status}) while checking ${skill.ref}`,
+      `Registry rejected the configured token (${message}) while checking ${skill.ref}`,
       ["Refresh it with 'skillkit config set-token <token>', or set SKILLKIT_TOKEN."],
     );
   }
 
-  if (!response.ok) {
-    return { state: "unknown", detail: `HTTP ${response.status} from ${url}` };
-  }
-
-  const payload = await response.json().catch(() => null);
-  const versions = Array.isArray(payload?.versions) ? payload.versions : [];
-  const published = versions
-    .map((entry) => (typeof entry === "string" ? entry : entry?.version))
-    .filter((version) => typeof version === "string");
-
-  return {
-    state: published.includes(String(skill.manifest.version)) ? "published" : "new",
-    published,
-  };
+  return { state: "unknown", detail: message };
 }
 
 /**
@@ -603,43 +624,49 @@ function stageDraftSkill(skill) {
 }
 
 /**
- * Run `skillkit publish` once.
+ * Run one skillkit subcommand and collect its output.
  *
  * stdin is always closed: every prompt (draft promotion) is answered by this script before the
  * batch starts, so a child can never block — or silently exit on — a question nobody can see.
  *
- * @param {string} skillPath Directory (or package) to publish
- * @returns {Promise<{ success: boolean, message: string }>} Publish outcome
+ * @param {string[]} cliArgs Arguments placed after the resolved CLI entry point
+ * @param {{ timeoutMs?: number }} [options] Optional hard-kill timer
+ * @returns {Promise<{ code: number | null, signal: NodeJS.Signals | null, stdout: string,
+ *   stderr: string, error?: string, timedOut?: boolean }>} Process outcome
  */
-async function publishSkill(skillPath) {
+function runSkillkit(cliArgs, options = {}) {
   const cli = resolveCliCommand();
   const env = {
     ...process.env,
     SKILLKIT_REGISTRY: registry,
     SKILLKIT_TOKEN: token,
   };
-  const cliArgs = [...cli.args, "publish", skillPath, ...(noAuth ? ["--no-auth"] : [])];
 
   return new Promise((resolve) => {
     let stdout = "";
     let stderr = "";
     let settled = false;
+    let timer = null;
 
     // A failed spawn emits "error" and then "close"; settle on whichever arrives first.
     const settle = (result) => {
       if (settled) return;
       settled = true;
+      if (timer) clearTimeout(timer);
       resolve(result);
     };
 
     const spawnFailure = (reason) => ({
-      success: false,
-      message: `Cannot run "${cli.command}". Install it with: ${SKILLKIT_INSTALL_HINT} (${reason})`,
+      code: null,
+      signal: null,
+      stdout,
+      stderr,
+      error: `Cannot run "${cli.command}". Install it with: ${SKILLKIT_INSTALL_HINT} (${reason})`,
     });
 
     let child;
     try {
-      child = spawn(cli.command, cliArgs, {
+      child = spawn(cli.command, [...cli.args, ...cliArgs], {
         cwd: rootDir,
         stdio: ["ignore", "pipe", "pipe"],
         env,
@@ -664,19 +691,48 @@ async function publishSkill(skillPath) {
       settle(spawnFailure(error.message));
     });
 
-    child.on("close", (code, signal) => {
-      if (code === 0) {
-        settle({ success: true, message: stdout.trim() });
-        return;
-      }
+    if (options.timeoutMs !== undefined) {
+      timer = setTimeout(() => {
+        child.kill("SIGTERM");
+        settle({
+          code: null,
+          signal: null,
+          stdout,
+          stderr,
+          timedOut: true,
+          error: `skillkit ${cliArgs[0] ?? ""} timed out after ${options.timeoutMs}ms`,
+        });
+      }, options.timeoutMs);
+    }
 
-      const detail =
-        stderr.trim() ||
-        stdout.trim() ||
-        (signal ? `terminated by signal ${signal}` : `exited with code ${code}`);
-      settle({ success: false, message: detail });
+    child.on("close", (code, signal) => {
+      settle({ code, signal, stdout, stderr });
     });
   });
+}
+
+/**
+ * Run `skillkit publish` once.
+ *
+ * @param {string} skillPath Directory (or package) to publish
+ * @returns {Promise<{ success: boolean, message: string }>} Publish outcome
+ */
+async function publishSkill(skillPath) {
+  const result = await runSkillkit(["publish", skillPath, ...(noAuth ? ["--no-auth"] : [])]);
+
+  if (result.error) {
+    return { success: false, message: result.error };
+  }
+
+  if (result.code === 0) {
+    return { success: true, message: result.stdout.trim() };
+  }
+
+  const detail =
+    result.stderr.trim() ||
+    result.stdout.trim() ||
+    (result.signal ? `terminated by signal ${result.signal}` : `exited with code ${result.code}`);
+  return { success: false, message: detail };
 }
 
 /**

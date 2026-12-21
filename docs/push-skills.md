@@ -21,7 +21,8 @@ Automated script for discovering and publishing every skill under `skills/` to t
 
 - Node.js ≥20.0.0
 - npm (run `npm install` once; the script imports the root `js-yaml` devDependency)
-- The `skillkit` CLI (`npm install -g @zlink-cloudtech/skillkit`), unless this repository vendors `cli/dist/`
+- The `skillkit` CLI (`npm install -g @zlink-cloudtech/skillkit`, **>= 1.11** for the `--output-format json`
+  used by the version check), unless this repository vendors `cli/dist/`
 - A registry token (see [Configuration](#configuration)), unless you pass `--no-auth` for a local registry
 
 ### Basic Usage
@@ -50,7 +51,7 @@ prints the reason plus hints and stops the run with exit code `1`.
 | Registry reachable | yes | the HTTP request fails or times out (10s) | start the registry; check `--registry` |
 | Registry identity | yes | the URL answers with something other than the skillkit REST API (an HTML app, a redirect, a proxy page) | point `--registry` at the registry |
 | Token accepted | yes | the registry answers `401`/`403` | refresh the token |
-| Version free | no | the version is already published → the skill is skipped | bump `metadata.version` |
+| Version free | no | `skillkit show <ref> --output-format json` lists the version → the skill is skipped | bump `metadata.version` |
 | Draft confirmed | no | the skill is a draft → skipped unless approved | `--include-drafts` (see [Drafts](#drafts)) |
 
 A successful pre-flight prints one line per check:
@@ -159,8 +160,10 @@ skipped unless `--yes` is passed — it is never published silently.
 ## Duplicate Versions (HTTP 409)
 
 Registry versions are immutable: uploading a version that already exists fails with
-`HTTP 409: Conflict`. The script asks the registry which versions exist during pre-flight and skips
-those skills instead of uploading:
+`HTTP 409: Conflict`. Before uploading anything the script runs
+`skillkit show <ref> --output-format json` for each skill; when the manifest's version appears in
+`data.registry.versions` the skill is skipped instead of uploaded. The check goes through the same
+CLI that publishes, so it resolves the registry, token and ref exactly like `skillkit publish`:
 
 ```text
 Summary: 2 pushed, 0 failed, 3 skipped (already published)
@@ -353,8 +356,9 @@ script builds it first with `pnpm --filter=@zlink-cloudtech/skillkit build`.
 CLI runnable?            no → abort (1)
 Token configured?        no → abort (1), unless --no-auth
 GET <registry>/skills    error/401/403/non-JSON → abort (1)
-GET <registry>/skills/<ref> per skill
-  version already published → skip the skill
+skillkit show <ref> --output-format json per skill
+  skill not found (HTTP 404) → new skill, keep it
+  version already in data.registry.versions → skip the skill
 name/version valid?       no → record the error, skip the skill
 draft: true?              no --include-drafts → skip
                           no terminal and no --yes → skip

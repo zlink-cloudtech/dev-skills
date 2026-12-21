@@ -50,6 +50,28 @@ const FAKE_CLI_SOURCE = [
   '  fs.appendFileSync(logFile, line + "\\n");',
   "};",
   "",
+  'if (argv[0] === "show") {',
+  "  const ref = argv[1];",
+  '  record("show", { ref, json: argv.includes("--output-format") });',
+  '  fetch(process.env.SKILLKIT_REGISTRY + "/skills/" + ref)',
+  "    .then(async (response) => {",
+  "      if (!response.ok) {",
+  '        const message = response.status === 404 ? "HTTP 404: Skill not found" : "HTTP " + response.status + ": " + response.statusText;',
+  '        process.stdout.write(JSON.stringify({ success: false, command: "show", error: { message } }));',
+  "        process.exitCode = 1;",
+  "        return;",
+  "      }",
+  "      const data = await response.json();",
+  '      const versions = (data.versions || []).map((v) => (typeof v === "string" ? { version: v } : v));',
+  '      process.stdout.write(JSON.stringify({ success: true, command: "show", data: { ref, local: null, registry: { ref, versions } } }));',
+  "    })",
+  "    .catch((error) => {",
+  '      process.stderr.write(String(error) + "\\n");',
+  "      process.exitCode = 1;",
+  "    });",
+  "  return;",
+  "}",
+  "",
   "let manifest = null;",
   "try {",
   '  manifest = fs.readFileSync(path.join(target, "SKILL.md"), "utf8");',
@@ -115,7 +137,9 @@ interface PublishRun {
 }
 
 interface PublishEvent {
-  event: "start" | "end";
+  event: "start" | "end" | "show";
+  ref?: string;
+  json?: boolean;
   at: number;
   pid: number;
   target?: string;
@@ -305,6 +329,7 @@ function readEvents(project: Project): PublishEvent[] {
 /** Replay the events to find the peak number of concurrently running publishes. */
 function peakConcurrency(project: Project): number {
   const boundaries = readEvents(project)
+    .filter((event) => event.event === "start" || event.event === "end")
     .map((event) => ({ at: event.at, delta: event.event === "start" ? 1 : -1 }))
     // Ends sort before starts at the same millisecond, so the peak is never overcounted.
     .sort((a, b) => a.at - b.at || a.delta - b.delta);
@@ -327,6 +352,11 @@ function startedPublishes(project: Project): number {
 /** Publish invocations the CLI recorded, with the target path and argv. */
 function publishStarts(project: Project): PublishEvent[] {
   return readEvents(project).filter((event) => event.event === "start");
+}
+
+/** `skillkit show` queries the script made while checking published versions. */
+function showQueries(project: Project): PublishEvent[] {
+  return readEvents(project).filter((event) => event.event === "show");
 }
 
 /** Number of skills the run discovered, taken from its own output. */
@@ -454,6 +484,11 @@ describe.skipIf(process.platform === "win32")("push-skills publisher", () => {
         expect(output).toContain("acme/alpha@1.0.0: already published");
         expect(startedPublishes(project)).toBe(2);
         expect(registry.requests).toContain("GET /skills/acme/alpha");
+
+        // The existence check goes through the skillkit CLI (JSON output), not a raw HTTP call.
+        const shows = showQueries(project);
+        expect(shows.map((event) => event.ref)).toContain("acme/alpha");
+        expect(shows.every((event) => event.json)).toBe(true);
       } finally {
         await registry.close();
       }
@@ -473,6 +508,26 @@ describe.skipIf(process.platform === "win32")("push-skills publisher", () => {
         expect(status).toBe(0);
         expect(output).toContain("0 pushed, 0 failed, 3 skipped (already published)");
         expect(output).not.toContain("HTTP 409: Conflict");
+      } finally {
+        await registry.close();
+      }
+    });
+  });
+
+  describe("duplicate versions", () => {
+    it("still publishes a new version when only an older one exists", async () => {
+      const registry = await startRegistry({ versions: { "acme/alpha": ["0.9.0"] } });
+      const project = createProject(FIXTURES);
+
+      try {
+        const { status, output } = await runPush(project, [`--registry=${registry.url}`], {
+          SKILLKIT_TOKEN: "test-token",
+        });
+
+        expect(status).toBe(0);
+        expect(output).toContain("Summary: 3 pushed, 0 failed");
+        expect(showQueries(project).map((event) => event.ref)).toContain("acme/alpha");
+        expect(startedPublishes(project)).toBe(3);
       } finally {
         await registry.close();
       }
