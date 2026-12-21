@@ -51,11 +51,15 @@ schema in [AGENTS.md](./AGENTS.md). `npm test` fails when a manifest is not cano
 npm run push-skills:dry-run          # preview every publishable skill
 npm run push-skills                  # publish all non-draft skills
 npm run push-skills -- --parallel=4  # publish concurrently
+npm run push-skills -- --include-drafts --yes  # also promote drafts
 skillkit publish skills/<org>/<name> # publish one skill
 ```
 
 `push-skills` reads the registry URL and token from `SKILLKIT_REGISTRY` / `SKILLKIT_TOKEN`, then
-`~/.skillkitrc.json`. Skills marked `draft: true` are skipped. See
+`~/.skillkitrc.json`. Before uploading anything it pre-flights the run — CLI, token, registry,
+already-published versions, drafts — and aborts with exit code `1` instead of failing per skill.
+Skills marked `draft: true` are skipped unless `--include-drafts` is passed; a promoted draft is
+published from a staged copy, so the workspace `SKILL.md` keeps its draft flag. See
 [docs/push-skills.md](./docs/push-skills.md).
 
 ## Layout
